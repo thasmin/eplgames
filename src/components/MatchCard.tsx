@@ -85,6 +85,7 @@ export function MatchCard({
 	showDate,
 }: MatchCardProps) {
 	const [refreshing, setRefreshing] = useState(false);
+	const [refreshError, setRefreshError] = useState(false);
 	const isLive = match.status === "IN_PLAY" || match.status === "PAUSED";
 	const isFinished = match.status === "FINISHED";
 	const hasScore = isLive || isFinished;
@@ -98,11 +99,15 @@ export function MatchCard({
 	const handleRefresh = async () => {
 		if (!onMatchUpdate) return;
 		setRefreshing(true);
+		setRefreshError(false);
 		try {
 			const updated = await getMatch(match.id);
 			onMatchUpdate(updated);
 		} catch (error) {
 			console.error("Failed to refresh match:", error);
+			setRefreshError(true);
+			// Clear error after 3 seconds
+			setTimeout(() => setRefreshError(false), 3000);
 		} finally {
 			setRefreshing(false);
 		}
@@ -144,12 +149,14 @@ export function MatchCard({
 									<TouchableOpacity
 										onPress={handleRefresh}
 										disabled={refreshing}
-										style={styles.refreshButton}
+										style={[styles.refreshButton, refreshError && styles.refreshButtonError]}
 									>
 										{refreshing ? (
 											<ActivityIndicator size="small" color={colors.secondary} />
 										) : (
-											<Text style={styles.refreshButtonText}>REFRESH</Text>
+											<Text style={[styles.refreshButtonText, refreshError && styles.refreshButtonTextError]}>
+												{refreshError ? "FAILED" : "REFRESH"}
+											</Text>
 										)}
 									</TouchableOpacity>
 								)}
@@ -224,6 +231,12 @@ const styles = StyleSheet.create({
 		color: colors.secondary,
 		fontSize: 12,
 		fontWeight: "700",
+	},
+	refreshButtonError: {
+		backgroundColor: colors.live,
+	},
+	refreshButtonTextError: {
+		color: colors.textPrimary,
 	},
 	matchRow: {
 		flexDirection: "row",

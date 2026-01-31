@@ -127,7 +127,7 @@ export function TableScreen() {
 								<Text style={styles.legendText}>Champions League</Text>
 							</View>
 							<View style={styles.legendItem}>
-								<View style={[styles.legendDot, { backgroundColor: "#FFA500" }]} />
+								<View style={[styles.legendDot, { backgroundColor: colors.europaLeague }]} />
 								<Text style={styles.legendText}>Europa League</Text>
 							</View>
 							<View style={styles.legendItem}>
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
 	},
 	europaLeague: {
 		borderLeftWidth: 3,
-		borderLeftColor: "#FFA500",
+		borderLeftColor: colors.europaLeague,
 	},
 	relegation: {
 		borderLeftWidth: 3,

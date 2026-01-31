@@ -19,6 +19,11 @@ export const colors = {
 	scheduled: "#00FF85",
 	finished: "#A0A0B0",
 
+	// League zones
+	championsLeague: "#00FF85", // Same as secondary
+	europaLeague: "#FFA500",
+	relegation: "#FF4444", // Same as live
+
 	// Misc
 	divider: "#3a3a5a",
 	overlay: "rgba(0, 0, 0, 0.7)",

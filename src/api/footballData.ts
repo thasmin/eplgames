@@ -1,5 +1,6 @@
 import Config from "react-native-config";
 import type { Match, MatchesResponse, StandingsResponse } from "../types";
+import { SIXTY_DAYS_MS, TEN_DAYS_MS, THIRTY_DAYS_MS } from "../utils/constants";
 
 const API_KEY = Config.FOOTBALL_DATA_API_KEY;
 const BASE_URL = "https://api.football-data.org/v4";
@@ -27,34 +28,49 @@ export async function getMatchweekMatches(matchday?: number): Promise<MatchesRes
 		return fetchApi<MatchesResponse>(`/competitions/PL/matches?matchday=${matchday}`);
 	}
 
-	// Fetch upcoming matches to find the current matchweek
+	// Fetch recent and upcoming matches to find the current matchweek
+	// Using a 10-day lookback captures the full matchweek even if some games played earlier
 	const now = new Date();
-	const nextMonth = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-	const dateFrom = now.toISOString().split("T")[0];
+	const tenDaysAgo = new Date(now.getTime() - TEN_DAYS_MS);
+	const nextMonth = new Date(now.getTime() + THIRTY_DAYS_MS);
+	const dateFrom = tenDaysAgo.toISOString().split("T")[0];
 	const dateTo = nextMonth.toISOString().split("T")[0];
 
 	const response = await fetchApi<MatchesResponse>(
 		`/competitions/PL/matches?dateFrom=${dateFrom}&dateTo=${dateTo}`,
 	);
 
-	// Find the earliest matchweek with scheduled/upcoming games
 	if (response.matches.length > 0) {
-		const currentMatchday = Math.min(
-			...response.matches.map((m) => m.matchday).filter((md): md is number => md !== null),
+		// Find the earliest matchweek that still has upcoming/live games
+		const now = Date.now();
+		const matchweeksWithUpcoming = new Set(
+			response.matches
+				.filter((m) => m.status !== "FINISHED" && m.matchday !== null)
+				.map((m) => m.matchday as number),
 		);
-		// Re-fetch all matches for that specific matchweek (including any already played)
-		return fetchApi<MatchesResponse>(`/competitions/PL/matches?matchday=${currentMatchday}`);
+
+		// If there are upcoming matches, use the earliest matchweek with upcoming games
+		// Otherwise fall back to the most recent matchweek
+		const targetMatchday = matchweeksWithUpcoming.size > 0
+			? Math.min(...matchweeksWithUpcoming)
+			: Math.max(...response.matches.map((m) => m.matchday).filter((md): md is number => md !== null));
+
+		// Filter to just matches from the target matchday
+		return {
+			...response,
+			matches: response.matches.filter((m) => m.matchday === targetMatchday),
+		};
 	}
 
 	return response;
 }
 
 export async function getNextMatchweekMatches(): Promise<MatchesResponse> {
-	// First get the current matchweek
+	// Fetch upcoming matches for the next two months to ensure we capture the next matchweek
 	const now = new Date();
-	const nextMonth = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+	const twoMonthsAhead = new Date(now.getTime() + SIXTY_DAYS_MS);
 	const dateFrom = now.toISOString().split("T")[0];
-	const dateTo = nextMonth.toISOString().split("T")[0];
+	const dateTo = twoMonthsAhead.toISOString().split("T")[0];
 
 	const response = await fetchApi<MatchesResponse>(
 		`/competitions/PL/matches?dateFrom=${dateFrom}&dateTo=${dateTo}`,
@@ -68,7 +84,12 @@ export async function getNextMatchweekMatches(): Promise<MatchesResponse> {
 
 		// Get the second matchweek (next one after current)
 		const nextMatchday = matchdays.length > 1 ? matchdays[1] : matchdays[0];
-		return fetchApi<MatchesResponse>(`/competitions/PL/matches?matchday=${nextMatchday}`);
+
+		// Filter to just matches from the next matchday (no second API call needed)
+		return {
+			...response,
+			matches: response.matches.filter((m) => m.matchday === nextMatchday),
+		};
 	}
 
 	return response;

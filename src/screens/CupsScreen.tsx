@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshControl, SectionList, StyleSheet, Text, View } from "react-native";
 import {
 	getChampionsLeagueMatches,
@@ -9,9 +9,10 @@ import {
 import { EmptyState, ErrorState, LoadingState } from "../components/LoadingState";
 import { MatchCard } from "../components/MatchCard";
 import { RevealToggle } from "../components/RevealToggle";
+import { useRevealedMatches } from "../hooks/useRevealedMatches";
 import { colors } from "../theme/colors";
 import { EPL_TEAM_IDS, type Match } from "../types";
-import { getRevealedMatches, saveRevealedMatch, saveRevealedMatches } from "../utils/storage";
+import { ONE_WEEK_MS, TWO_WEEKS_MS } from "../utils/constants";
 
 interface CompetitionSection {
 	title: string;
@@ -25,8 +26,8 @@ function isEplTeamMatch(match: Match): boolean {
 
 function filterRecentAndUpcoming(matches: Match[]): Match[] {
 	const now = new Date();
-	const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-	const twoWeeksAhead = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+	const oneWeekAgo = new Date(now.getTime() - ONE_WEEK_MS);
+	const twoWeeksAhead = new Date(now.getTime() + TWO_WEEKS_MS);
 
 	return matches.filter((match) => {
 		const matchDate = new Date(match.utcDate);
@@ -39,7 +40,9 @@ export function CupsScreen() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [refreshing, setRefreshing] = useState(false);
-	const [revealedMatches, setRevealedMatches] = useState<Set<number>>(new Set());
+
+	const allMatches = useMemo(() => sections.flatMap((s) => s.data), [sections]);
+	const { isRevealed, handleReveal, handleRevealAll, allRevealed } = useRevealedMatches(allMatches);
 
 	const fetchData = useCallback(async () => {
 		try {
@@ -91,29 +94,12 @@ export function CupsScreen() {
 
 	useEffect(() => {
 		fetchData();
-		getRevealedMatches().then(setRevealedMatches);
 	}, [fetchData]);
 
 	const handleRefresh = useCallback(() => {
 		setRefreshing(true);
 		fetchData();
 	}, [fetchData]);
-
-	const handleReveal = useCallback((matchId: number) => {
-		setRevealedMatches((prev) => new Set(prev).add(matchId));
-		saveRevealedMatch(matchId);
-	}, []);
-
-	const allMatches = sections.flatMap((s) => s.data);
-	const allRevealed = allMatches.length > 0 && allMatches.every((m) => revealedMatches.has(m.id));
-
-	const handleToggleAll = useCallback(() => {
-		if (!allRevealed) {
-			const allIds = new Set(allMatches.map((m) => m.id));
-			setRevealedMatches((prev) => new Set([...prev, ...allIds]));
-			saveRevealedMatches(allIds);
-		}
-	}, [allMatches, allRevealed]);
 
 	const handleMatchUpdate = useCallback((updatedMatch: Match) => {
 		setSections((prev) =>
@@ -140,7 +126,7 @@ export function CupsScreen() {
 		<View style={styles.container}>
 			<View style={styles.header}>
 				<Text style={styles.title}>Cup Competitions</Text>
-				<RevealToggle allRevealed={allRevealed} onToggle={handleToggleAll} />
+				<RevealToggle allRevealed={allRevealed} onToggle={handleRevealAll} />
 			</View>
 
 			<SectionList
@@ -154,7 +140,7 @@ export function CupsScreen() {
 				renderItem={({ item }) => (
 					<MatchCard
 						match={item}
-						isRevealed={revealedMatches.has(item.id)}
+						isRevealed={isRevealed(item.id)}
 						onReveal={() => handleReveal(item.id)}
 						onMatchUpdate={handleMatchUpdate}
 						showDate

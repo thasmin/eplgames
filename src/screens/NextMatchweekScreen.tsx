@@ -4,9 +4,9 @@ import { getNextMatchweekMatches } from "../api/footballData";
 import { EmptyState, ErrorState, LoadingState } from "../components/LoadingState";
 import { MatchCard, MatchDateHeader } from "../components/MatchCard";
 import { RevealToggle } from "../components/RevealToggle";
+import { useRevealedMatches } from "../hooks/useRevealedMatches";
 import { colors } from "../theme/colors";
 import type { Match } from "../types";
-import { getRevealedMatches, saveRevealedMatch, saveRevealedMatches } from "../utils/storage";
 
 type GroupedMatch =
 	| { type: "header"; date: string; key: string }
@@ -45,8 +45,9 @@ export function NextMatchweekScreen() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [refreshing, setRefreshing] = useState(false);
-	const [revealedMatches, setRevealedMatches] = useState<Set<number>>(new Set());
 	const [matchweek, setMatchweek] = useState<number | null>(null);
+
+	const { isRevealed, handleReveal, handleRevealAll, allRevealed } = useRevealedMatches(matches);
 
 	const fetchData = useCallback(async () => {
 		try {
@@ -67,28 +68,12 @@ export function NextMatchweekScreen() {
 
 	useEffect(() => {
 		fetchData();
-		getRevealedMatches().then(setRevealedMatches);
 	}, [fetchData]);
 
 	const handleRefresh = useCallback(() => {
 		setRefreshing(true);
 		fetchData();
 	}, [fetchData]);
-
-	const handleReveal = useCallback((matchId: number) => {
-		setRevealedMatches((prev) => new Set(prev).add(matchId));
-		saveRevealedMatch(matchId);
-	}, []);
-
-	const allRevealed = matches.length > 0 && matches.every((m) => revealedMatches.has(m.id));
-
-	const handleToggleAll = useCallback(() => {
-		if (!allRevealed) {
-			const allIds = new Set(matches.map((m) => m.id));
-			setRevealedMatches((prev) => new Set([...prev, ...allIds]));
-			saveRevealedMatches(allIds);
-		}
-	}, [matches, allRevealed]);
 
 	const handleMatchUpdate = useCallback((updatedMatch: Match) => {
 		setMatches((prev) => prev.map((m) => (m.id === updatedMatch.id ? updatedMatch : m)));
@@ -112,7 +97,7 @@ export function NextMatchweekScreen() {
 		<View style={styles.container}>
 			<View style={styles.header}>
 				<Text style={styles.title}>Matchweek {matchweek}</Text>
-				<RevealToggle allRevealed={allRevealed} onToggle={handleToggleAll} />
+				<RevealToggle allRevealed={allRevealed} onToggle={handleRevealAll} />
 			</View>
 
 			<FlatList
@@ -125,7 +110,7 @@ export function NextMatchweekScreen() {
 					return (
 						<MatchCard
 							match={item.match}
-							isRevealed={revealedMatches.has(item.match.id)}
+							isRevealed={isRevealed(item.match.id)}
 							onReveal={() => handleReveal(item.match.id)}
 							onMatchUpdate={handleMatchUpdate}
 						/>
