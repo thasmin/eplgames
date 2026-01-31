@@ -1,8 +1,12 @@
-import type { MatchesResponse, StandingsResponse } from "../types";
+import Config from "react-native-config";
+import type { Match, MatchesResponse, StandingsResponse } from "../types";
 
-// Replace with your API key from https://www.football-data.org/
-const API_KEY = "c7085eec5dcd40b69d4b4f979cbfd1cb";
+const API_KEY = Config.FOOTBALL_DATA_API_KEY;
 const BASE_URL = "https://api.football-data.org/v4";
+
+if (!API_KEY) {
+	console.warn("FOOTBALL_DATA_API_KEY is not set. Copy .env.example to .env and add your API key.");
+}
 
 const headers = {
 	"X-Auth-Token": API_KEY,
@@ -101,6 +105,3 @@ export async function getStandings(): Promise<StandingsResponse> {
 export async function getMatch(matchId: number): Promise<Match> {
 	return fetchApi<Match>(`/matches/${matchId}`);
 }
-
-// Re-export Match type for convenience
-import type { Match } from "../types";
