@@ -1,0 +1,7 @@
+{
+	"name": "EPLWidget",
+	"displayName": "EPL Widget",
+	"android": {
+		"packageName": "com.eplwidget"
+	}
+}
