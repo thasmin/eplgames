@@ -65,14 +65,12 @@ export function TableScreen() {
 						<View style={styles.tableHeader}>
 							<Text style={[styles.headerCell, styles.posCol]}>#</Text>
 							<Text style={[styles.headerCell, styles.teamCol]}>Team</Text>
-							<Text style={[styles.headerCell, styles.statCol]}>P</Text>
+							<Text style={[styles.headerCell, styles.ptsCol]}>Pts</Text>
+							<Text style={[styles.headerCell, styles.statCol]}>Pld</Text>
 							<Text style={[styles.headerCell, styles.statCol]}>W</Text>
 							<Text style={[styles.headerCell, styles.statCol]}>D</Text>
 							<Text style={[styles.headerCell, styles.statCol]}>L</Text>
-							<Text style={[styles.headerCell, styles.statCol]}>GF</Text>
-							<Text style={[styles.headerCell, styles.statCol]}>GA</Text>
 							<Text style={[styles.headerCell, styles.statCol]}>GD</Text>
-							<Text style={[styles.headerCell, styles.ptsCol]}>Pts</Text>
 						</View>
 
 						{/* Table Rows */}
@@ -100,12 +98,11 @@ export function TableScreen() {
 										{standing.team.shortName || standing.team.name}
 									</Text>
 								</View>
+								<Text style={[styles.cell, styles.ptsCol, styles.ptsText]}>{standing.points}</Text>
 								<Text style={[styles.cell, styles.statCol]}>{standing.playedGames}</Text>
 								<Text style={[styles.cell, styles.statCol]}>{standing.won}</Text>
 								<Text style={[styles.cell, styles.statCol]}>{standing.draw}</Text>
 								<Text style={[styles.cell, styles.statCol]}>{standing.lost}</Text>
-								<Text style={[styles.cell, styles.statCol]}>{standing.goalsFor}</Text>
-								<Text style={[styles.cell, styles.statCol]}>{standing.goalsAgainst}</Text>
 								<Text
 									style={[
 										styles.cell,
@@ -120,7 +117,6 @@ export function TableScreen() {
 									{standing.goalDifference > 0 ? "+" : ""}
 									{standing.goalDifference}
 								</Text>
-								<Text style={[styles.cell, styles.ptsCol, styles.ptsText]}>{standing.points}</Text>
 							</View>
 						))}
 

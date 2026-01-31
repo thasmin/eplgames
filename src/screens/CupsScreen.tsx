@@ -11,6 +11,7 @@ import { MatchCard } from "../components/MatchCard";
 import { RevealToggle } from "../components/RevealToggle";
 import { colors } from "../theme/colors";
 import { EPL_TEAM_IDS, type Match } from "../types";
+import { getRevealedMatches, saveRevealedMatch, saveRevealedMatches } from "../utils/storage";
 
 interface CompetitionSection {
 	title: string;
@@ -24,12 +25,12 @@ function isEplTeamMatch(match: Match): boolean {
 
 function filterRecentAndUpcoming(matches: Match[]): Match[] {
 	const now = new Date();
-	const twoWeeksAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+	const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 	const twoWeeksAhead = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
 
 	return matches.filter((match) => {
 		const matchDate = new Date(match.utcDate);
-		return matchDate >= twoWeeksAgo && matchDate <= twoWeeksAhead;
+		return matchDate >= oneWeekAgo && matchDate <= twoWeeksAhead;
 	});
 }
 
@@ -55,7 +56,7 @@ export function CupsScreen() {
 				{ title: "Champions League", code: "CL" },
 				{ title: "Europa League", code: "EL" },
 				{ title: "FA Cup", code: "FAC" },
-				{ title: "EFL Cup", code: "ELC" },
+				{ title: "EFL Cup", code: "FLC" },
 			];
 
 			const newSections: CompetitionSection[] = [];
@@ -90,6 +91,7 @@ export function CupsScreen() {
 
 	useEffect(() => {
 		fetchData();
+		getRevealedMatches().then(setRevealedMatches);
 	}, [fetchData]);
 
 	const handleRefresh = useCallback(() => {
@@ -99,18 +101,28 @@ export function CupsScreen() {
 
 	const handleReveal = useCallback((matchId: number) => {
 		setRevealedMatches((prev) => new Set(prev).add(matchId));
+		saveRevealedMatch(matchId);
 	}, []);
 
 	const allMatches = sections.flatMap((s) => s.data);
 	const allRevealed = allMatches.length > 0 && allMatches.every((m) => revealedMatches.has(m.id));
 
 	const handleToggleAll = useCallback(() => {
-		if (allRevealed) {
-			setRevealedMatches(new Set());
-		} else {
-			setRevealedMatches(new Set(allMatches.map((m) => m.id)));
+		if (!allRevealed) {
+			const allIds = new Set(allMatches.map((m) => m.id));
+			setRevealedMatches((prev) => new Set([...prev, ...allIds]));
+			saveRevealedMatches(allIds);
 		}
 	}, [allMatches, allRevealed]);
+
+	const handleMatchUpdate = useCallback((updatedMatch: Match) => {
+		setSections((prev) =>
+			prev.map((section) => ({
+				...section,
+				data: section.data.map((m) => (m.id === updatedMatch.id ? updatedMatch : m)),
+			})),
+		);
+	}, []);
 
 	if (loading) {
 		return <LoadingState message="Loading cup matches..." />;
@@ -144,6 +156,8 @@ export function CupsScreen() {
 						match={item}
 						isRevealed={revealedMatches.has(item.id)}
 						onReveal={() => handleReveal(item.id)}
+						onMatchUpdate={handleMatchUpdate}
+						showDate
 					/>
 				)}
 				refreshControl={

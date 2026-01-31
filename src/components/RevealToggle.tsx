@@ -7,9 +7,13 @@ interface RevealToggleProps {
 }
 
 export function RevealToggle({ allRevealed, onToggle }: RevealToggleProps) {
+	if (allRevealed) {
+		return null;
+	}
+
 	return (
 		<TouchableOpacity style={styles.button} onPress={onToggle}>
-			<Text style={styles.text}>{allRevealed ? "Hide All" : "Reveal All"}</Text>
+			<Text style={styles.text}>Reveal All</Text>
 		</TouchableOpacity>
 	);
 }

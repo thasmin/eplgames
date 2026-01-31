@@ -6,6 +6,7 @@ import { MatchCard, MatchDateHeader } from "../components/MatchCard";
 import { RevealToggle } from "../components/RevealToggle";
 import { colors } from "../theme/colors";
 import type { Match } from "../types";
+import { getRevealedMatches, saveRevealedMatch, saveRevealedMatches } from "../utils/storage";
 
 type GroupedMatch =
 	| { type: "header"; date: string; key: string }
@@ -53,7 +54,22 @@ export function MatchweekScreen() {
 			const response = await getMatchweekMatches();
 			setMatches(response.matches);
 			if (response.matches.length > 0) {
-				setMatchweek(response.matches[0].matchday);
+				// Find the most common matchweek
+				const matchweekCounts = new Map<number, number>();
+				for (const match of response.matches) {
+					if (match.matchday) {
+						matchweekCounts.set(match.matchday, (matchweekCounts.get(match.matchday) || 0) + 1);
+					}
+				}
+				let mostCommon = response.matches[0].matchday;
+				let maxCount = 0;
+				for (const [mw, count] of matchweekCounts) {
+					if (count > maxCount) {
+						maxCount = count;
+						mostCommon = mw;
+					}
+				}
+				setMatchweek(mostCommon);
 			}
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Failed to load matches");
@@ -65,6 +81,7 @@ export function MatchweekScreen() {
 
 	useEffect(() => {
 		fetchData();
+		getRevealedMatches().then(setRevealedMatches);
 	}, [fetchData]);
 
 	const handleRefresh = useCallback(() => {
@@ -74,17 +91,22 @@ export function MatchweekScreen() {
 
 	const handleReveal = useCallback((matchId: number) => {
 		setRevealedMatches((prev) => new Set(prev).add(matchId));
+		saveRevealedMatch(matchId);
 	}, []);
 
-	const allRevealed = matches.every((m) => revealedMatches.has(m.id));
+	const allRevealed = matches.length > 0 && matches.every((m) => revealedMatches.has(m.id));
 
 	const handleToggleAll = useCallback(() => {
-		if (allRevealed) {
-			setRevealedMatches(new Set());
-		} else {
-			setRevealedMatches(new Set(matches.map((m) => m.id)));
+		if (!allRevealed) {
+			const allIds = new Set(matches.map((m) => m.id));
+			setRevealedMatches((prev) => new Set([...prev, ...allIds]));
+			saveRevealedMatches(allIds);
 		}
 	}, [matches, allRevealed]);
+
+	const handleMatchUpdate = useCallback((updatedMatch: Match) => {
+		setMatches((prev) => prev.map((m) => (m.id === updatedMatch.id ? updatedMatch : m)));
+	}, []);
 
 	if (loading) {
 		return <LoadingState message="Loading matchweek..." />;
@@ -119,6 +141,7 @@ export function MatchweekScreen() {
 							match={item.match}
 							isRevealed={revealedMatches.has(item.match.id)}
 							onReveal={() => handleReveal(item.match.id)}
+							onMatchUpdate={handleMatchUpdate}
 						/>
 					);
 				}}

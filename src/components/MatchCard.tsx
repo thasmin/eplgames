@@ -1,4 +1,6 @@
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { getMatch } from "../api/footballData";
 import { colors } from "../theme/colors";
 import type { Match } from "../types";
 
@@ -6,6 +8,8 @@ interface MatchCardProps {
 	match: Match;
 	isRevealed: boolean;
 	onReveal: () => void;
+	onMatchUpdate?: (updatedMatch: Match) => void;
+	showDate?: boolean;
 }
 
 function formatTime(utcDate: string): string {
@@ -56,19 +60,62 @@ function getStatusColor(status: Match["status"]): string {
 	}
 }
 
-export function MatchCard({ match, isRevealed, onReveal }: MatchCardProps) {
+function getBroadcaster(competitionCode: string): string | null {
+	switch (competitionCode) {
+		case "PL":
+			return "Peacock / NBC";
+		case "CL":
+			return "Paramount+";
+		case "EL":
+			return "Paramount+";
+		case "FAC":
+			return "ESPN+";
+		case "FLC":
+			return "Paramount+";
+		default:
+			return null;
+	}
+}
+
+export function MatchCard({
+	match,
+	isRevealed,
+	onReveal,
+	onMatchUpdate,
+	showDate,
+}: MatchCardProps) {
+	const [refreshing, setRefreshing] = useState(false);
 	const isLive = match.status === "IN_PLAY" || match.status === "PAUSED";
 	const isFinished = match.status === "FINISHED";
 	const hasScore = isLive || isFinished;
 	const statusText = getStatusText(match.status);
+	const showRefresh = isRevealed && isLive && onMatchUpdate;
 
 	const homeScore = match.score.fullTime.home;
 	const awayScore = match.score.fullTime.away;
+	const broadcaster = getBroadcaster(match.competition.code);
+
+	const handleRefresh = async () => {
+		if (!onMatchUpdate) return;
+		setRefreshing(true);
+		try {
+			const updated = await getMatch(match.id);
+			onMatchUpdate(updated);
+		} catch (error) {
+			console.error("Failed to refresh match:", error);
+		} finally {
+			setRefreshing(false);
+		}
+	};
 
 	return (
 		<View style={styles.container}>
 			<View style={styles.header}>
-				<Text style={styles.time}>{formatTime(match.utcDate)}</Text>
+				<Text style={styles.time}>
+					{showDate ? `${formatDate(match.utcDate)} • ` : ""}
+					{formatTime(match.utcDate)}
+					{broadcaster && !isFinished ? ` • ${broadcaster}` : ""}
+				</Text>
 				{statusText ? (
 					<Text style={[styles.status, { color: getStatusColor(match.status) }]}>{statusText}</Text>
 				) : null}
@@ -86,23 +133,32 @@ export function MatchCard({ match, isRevealed, onReveal }: MatchCardProps) {
 				{/* Score */}
 				<View style={styles.scoreContainer}>
 					{hasScore ? (
-						<TouchableOpacity
-							onPress={onReveal}
-							disabled={isRevealed}
-							style={styles.scoreTouchable}
-						>
-							{isRevealed ? (
+						isRevealed ? (
+							<>
 								<View style={styles.scoreBox}>
 									<Text style={styles.score}>{homeScore}</Text>
 									<Text style={styles.scoreDivider}>-</Text>
 									<Text style={styles.score}>{awayScore}</Text>
 								</View>
-							) : (
-								<View style={styles.hiddenScore}>
-									<Text style={styles.hiddenScoreText}>TAP</Text>
-								</View>
-							)}
-						</TouchableOpacity>
+								{showRefresh && (
+									<TouchableOpacity
+										onPress={handleRefresh}
+										disabled={refreshing}
+										style={styles.refreshButton}
+									>
+										{refreshing ? (
+											<ActivityIndicator size="small" color={colors.secondary} />
+										) : (
+											<Text style={styles.refreshButtonText}>REFRESH</Text>
+										)}
+									</TouchableOpacity>
+								)}
+							</>
+						) : (
+							<TouchableOpacity onPress={onReveal} style={styles.hiddenScore}>
+								<Text style={styles.hiddenScoreText}>SHOW</Text>
+							</TouchableOpacity>
+						)
 					) : (
 						<Text style={styles.vsText}>vs</Text>
 					)}
@@ -143,6 +199,7 @@ const styles = StyleSheet.create({
 	header: {
 		flexDirection: "row",
 		justifyContent: "space-between",
+		alignItems: "center",
 		marginBottom: 12,
 	},
 	time: {
@@ -153,10 +210,24 @@ const styles = StyleSheet.create({
 		fontSize: 12,
 		fontWeight: "700",
 	},
+	refreshButton: {
+		backgroundColor: colors.primary,
+		paddingHorizontal: 16,
+		borderRadius: 6,
+		marginTop: 8,
+		height: 32,
+		minWidth: 80,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	refreshButtonText: {
+		color: colors.secondary,
+		fontSize: 12,
+		fontWeight: "700",
+	},
 	matchRow: {
 		flexDirection: "row",
 		alignItems: "center",
-		justifyContent: "space-between",
 	},
 	teamContainer: {
 		flex: 1,
@@ -179,10 +250,9 @@ const styles = StyleSheet.create({
 	scoreContainer: {
 		paddingHorizontal: 16,
 		minWidth: 80,
+		minHeight: 70,
 		alignItems: "center",
-	},
-	scoreTouchable: {
-		alignItems: "center",
+		justifyContent: "center",
 	},
 	scoreBox: {
 		flexDirection: "row",

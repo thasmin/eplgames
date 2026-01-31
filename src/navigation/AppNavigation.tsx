@@ -2,6 +2,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { StyleSheet, Text } from "react-native";
 import { CupsScreen } from "../screens/CupsScreen";
 import { MatchweekScreen } from "../screens/MatchweekScreen";
+import { NextMatchweekScreen } from "../screens/NextMatchweekScreen";
 import { TableScreen } from "../screens/TableScreen";
 import { colors } from "../theme/colors";
 
@@ -9,7 +10,8 @@ const Tab = createBottomTabNavigator();
 
 function TabIcon({ name, focused }: { name: string; focused: boolean }) {
 	const icons: Record<string, string> = {
-		Matchweek: "⚽",
+		Current: "⚽",
+		Next: "📅",
 		Cups: "🏆",
 		Table: "📊",
 	};
@@ -29,11 +31,8 @@ export function AppNavigation() {
 				headerShown: false,
 			})}
 		>
-			<Tab.Screen
-				name="Matchweek"
-				component={MatchweekScreen}
-				options={{ tabBarLabel: "Matchweek" }}
-			/>
+			<Tab.Screen name="Current" component={MatchweekScreen} options={{ tabBarLabel: "Current" }} />
+			<Tab.Screen name="Next" component={NextMatchweekScreen} options={{ tabBarLabel: "Next" }} />
 			<Tab.Screen name="Cups" component={CupsScreen} options={{ tabBarLabel: "Cups" }} />
 			<Tab.Screen name="Table" component={TableScreen} options={{ tabBarLabel: "Table" }} />
 		</Tab.Navigator>
