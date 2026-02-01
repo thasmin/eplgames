@@ -10,7 +10,7 @@ if (!API_KEY) {
 }
 
 const headers = {
-	"X-Auth-Token": API_KEY,
+	"X-Auth-Token": API_KEY ?? "",
 };
 
 async function fetchApi<T>(endpoint: string): Promise<T> {
@@ -42,7 +42,6 @@ export async function getMatchweekMatches(matchday?: number): Promise<MatchesRes
 
 	if (response.matches.length > 0) {
 		// Find the earliest matchweek that still has upcoming/live games
-		const now = Date.now();
 		const matchweeksWithUpcoming = new Set(
 			response.matches
 				.filter((m) => m.status !== "FINISHED" && m.matchday !== null)
@@ -51,9 +50,12 @@ export async function getMatchweekMatches(matchday?: number): Promise<MatchesRes
 
 		// If there are upcoming matches, use the earliest matchweek with upcoming games
 		// Otherwise fall back to the most recent matchweek
-		const targetMatchday = matchweeksWithUpcoming.size > 0
-			? Math.min(...matchweeksWithUpcoming)
-			: Math.max(...response.matches.map((m) => m.matchday).filter((md): md is number => md !== null));
+		const targetMatchday =
+			matchweeksWithUpcoming.size > 0
+				? Math.min(...matchweeksWithUpcoming)
+				: Math.max(
+						...response.matches.map((m) => m.matchday).filter((md): md is number => md !== null),
+					);
 
 		// Filter to just matches from the target matchday
 		return {
@@ -110,12 +112,6 @@ export async function getEuropaLeagueMatches(): Promise<MatchesResponse> {
 export async function getFACupMatches(): Promise<MatchesResponse> {
 	return fetchApi<MatchesResponse>(
 		"/competitions/FAC/matches?status=SCHEDULED,LIVE,IN_PLAY,PAUSED,FINISHED",
-	);
-}
-
-export async function getEFLCupMatches(): Promise<MatchesResponse> {
-	return fetchApi<MatchesResponse>(
-		"/competitions/FLC/matches?status=SCHEDULED,LIVE,IN_PLAY,PAUSED,FINISHED",
 	);
 }
 

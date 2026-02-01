@@ -5,7 +5,7 @@ A React Native app for tracking English Premier League matches, cup competitions
 ## Features
 
 - **Matchweek**: View current EPL matchweek games with hidden scores
-- **Cups**: Track EPL teams in Champions League, Europa League, FA Cup, and EFL Cup
+- **Cups**: Track EPL teams in Champions League, Europa League, and FA Cup
 - **Table**: Full Premier League standings with zone indicators
 - **Spoiler Protection**: Tap to reveal individual match scores
 
@@ -59,8 +59,9 @@ src/
 - `GET /v4/competitions/CL/matches` - Champions League
 - `GET /v4/competitions/EL/matches` - Europa League
 - `GET /v4/competitions/FAC/matches` - FA Cup
-- `GET /v4/competitions/ELC/matches` - EFL Cup
 - `GET /v4/competitions/PL/standings` - EPL table
+
+Note: EFL Cup (Carabao Cup) is not available on the football-data.org free tier.
 
 ## License
 

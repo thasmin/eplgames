@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshControl, SectionList, StyleSheet, Text, View } from "react-native";
 import {
 	getChampionsLeagueMatches,
-	getEFLCupMatches,
 	getEuropaLeagueMatches,
 	getFACupMatches,
 } from "../api/footballData";
@@ -52,14 +51,12 @@ export function CupsScreen() {
 				getChampionsLeagueMatches(),
 				getEuropaLeagueMatches(),
 				getFACupMatches(),
-				getEFLCupMatches(),
 			]);
 
 			const competitions = [
 				{ title: "Champions League", code: "CL" },
 				{ title: "Europa League", code: "EL" },
 				{ title: "FA Cup", code: "FAC" },
-				{ title: "EFL Cup", code: "FLC" },
 			];
 
 			const newSections: CompetitionSection[] = [];
@@ -132,6 +129,13 @@ export function CupsScreen() {
 			<SectionList
 				sections={sections}
 				keyExtractor={(item) => `match-${item.id}`}
+				ListHeaderComponent={
+					<View style={styles.notice}>
+						<Text style={styles.noticeText}>
+							Carabao Cup games are not available due to API limitations.
+						</Text>
+					</View>
+				}
 				renderSectionHeader={({ section }) => (
 					<View style={styles.sectionHeader}>
 						<Text style={styles.sectionTitle}>{section.title}</Text>
@@ -193,5 +197,17 @@ const styles = StyleSheet.create({
 	},
 	list: {
 		paddingBottom: 16,
+	},
+	notice: {
+		backgroundColor: colors.surfaceLight,
+		paddingHorizontal: 16,
+		paddingVertical: 10,
+		borderBottomWidth: 1,
+		borderBottomColor: colors.divider,
+	},
+	noticeText: {
+		color: colors.textSecondary,
+		fontSize: 13,
+		fontStyle: "italic",
 	},
 });
