@@ -23,7 +23,6 @@ A React Native app for tracking English Premier League matches, cup competitions
 1. Register for a free API key at [football-data.org](https://www.football-data.org/)
 2. Copy `.env.example` to `.env`
 3. Add your API key to `.env`
-4. Update `src/api/footballData.ts` with your API key
 
 ### Installation
 
