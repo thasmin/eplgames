@@ -2,22 +2,19 @@ import Config from "react-native-config";
 import type { Match, MatchesResponse, StandingsResponse } from "../types";
 import { SIXTY_DAYS_MS, TEN_DAYS_MS, THIRTY_DAYS_MS } from "../utils/constants";
 
-// Use proxy worker if configured, otherwise direct API access
-const USE_PROXY = !!Config.API_BASE_URL;
-const BASE_URL = Config.API_BASE_URL || "https://api.football-data.org/v4";
+const BASE_URL = "https://api.football-data.org/v4";
 const API_KEY = Config.FOOTBALL_DATA_API_KEY;
 
-if (!USE_PROXY && !API_KEY) {
+if (!API_KEY) {
 	console.warn(
-		"Neither API_BASE_URL nor FOOTBALL_DATA_API_KEY is set. Copy .env.example to .env and configure.",
+		"FOOTBALL_DATA_API_KEY is not set. Copy .env.example to .env and configure.",
 	);
 }
 
 async function fetchApi<T>(endpoint: string): Promise<T> {
 	const headers: HeadersInit_ = {};
 
-	// Only add auth header when calling the API directly (not through proxy)
-	if (!USE_PROXY && API_KEY) {
+	if (API_KEY) {
 		headers["X-Auth-Token"] = API_KEY;
 	}
 

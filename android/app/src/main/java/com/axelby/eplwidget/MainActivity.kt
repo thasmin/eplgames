@@ -1,4 +1,4 @@
-package com.eplwidget
+package com.axelby.eplwidget
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate

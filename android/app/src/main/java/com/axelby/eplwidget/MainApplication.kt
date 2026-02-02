@@ -1,4 +1,4 @@
-package com.eplwidget
+package com.axelby.eplwidget
 
 import android.app.Application
 import com.facebook.react.PackageList
